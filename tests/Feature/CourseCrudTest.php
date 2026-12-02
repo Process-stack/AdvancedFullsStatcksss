@@ -3,12 +3,19 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CourseCrudTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
 
     private function validData(array $overrides = []): array
     {
@@ -78,7 +85,7 @@ class CourseCrudTest extends TestCase
 
     public function test_course_detail_and_edit_pages_render(): void
     {
-        $course = Course::create($this->validData());
+        $course = auth()->user()->courses()->create($this->validData());
 
         $this->get("/courses/{$course->id}")
             ->assertOk()
@@ -96,7 +103,7 @@ class CourseCrudTest extends TestCase
 
     public function test_course_can_be_updated(): void
     {
-        $course = Course::create($this->validData());
+        $course = auth()->user()->courses()->create($this->validData());
 
         $this->put("/courses/{$course->id}", $this->validData([
             'difficulty' => 'hard',
@@ -112,7 +119,7 @@ class CourseCrudTest extends TestCase
 
     public function test_course_can_be_deleted(): void
     {
-        $course = Course::create($this->validData());
+        $course = auth()->user()->courses()->create($this->validData());
 
         $this->delete("/courses/{$course->id}")
             ->assertRedirect('/courses')

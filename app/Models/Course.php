@@ -19,7 +19,12 @@ class Course extends Model
     {
         return [
             'is_active' => 'boolean',
-            'fee'       => 'decimal:2',
+            'fee' => 'decimal:2',
         ];
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 }
