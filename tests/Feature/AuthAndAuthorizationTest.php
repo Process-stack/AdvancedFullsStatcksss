@@ -181,7 +181,12 @@ class AuthAndAuthorizationTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get('/students')
             ->assertOk()
-            ->assertSee($student->name);
+            ->assertSee('student-table-body', false)
+            ->assertDontSee($student->name);
+
+        $this->getJson('/students/data?search=Shared')
+            ->assertOk()
+            ->assertJsonFragment(['name' => $student->name]);
     }
 
     public function test_admin_can_manage_shared_students(): void
@@ -197,7 +202,13 @@ class AuthAndAuthorizationTest extends TestCase
 
         $this->actingAs($admin);
 
-        $this->get('/students')->assertOk()->assertSee($student->name);
+        $this->get('/students')
+            ->assertOk()
+            ->assertSee('student-table-body', false)
+            ->assertDontSee($student->name);
+        $this->getJson('/students/data?search=Institute')
+            ->assertOk()
+            ->assertJsonFragment(['name' => $student->name]);
         $this->get("/students/{$student->id}")->assertOk();
         $this->put("/students/{$student->id}", [
             'name' => 'Institute Student Updated',
