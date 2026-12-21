@@ -1,38 +1,134 @@
 <x-layouts.app title="Students">
-    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <p class="mt-1 text-sm text-gray-600">Browse and manage registered students.</p>
-        </div>
-        <a href="{{ route('students.create') }}" class="inline-flex cursor-pointer items-center justify-center rounded-md bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700">
-            Add Student
-        </a>
+    <h1>Students</h1>
+    <a href="{{ route('students.create') }}" class="btn">Create Student</a>
+
+    <div class="form-group">
+        <label for="student-search">Search Students</label>
+        <input type="search" id="student-search" placeholder="Search students...">
     </div>
 
-    <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
-        <div class="border-b border-gray-200 p-4 sm:p-5">
-            <label for="student-search" class="mb-2 block text-sm font-medium text-gray-700">Search Students</label>
-            <input type="search" id="student-search" placeholder="Search by name, email or phone..." class="block w-full max-w-md rounded-md border border-gray-300 bg-white px-3 py-2.5 text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
-        </div>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="student-table-body">
+        </tbody>
+    </table>
 
-        <div id="student-table-body"
-             data-task-list
-             data-type="student"
-             data-url="{{ route('students.data') }}"
-             data-search-input="student-search"
-             data-paginated="true"
-             data-previous="student-previous"
-             data-next="student-next"
-             data-page-label="student-page"
-             class="grid min-w-[600px] grid-cols-1 gap-4 p-4 md:grid-cols-2 md:p-5 lg:grid-cols-3">
-            <p class="col-span-full rounded-lg border border-gray-200 bg-white p-6 text-center text-gray-600">No students found.</p>
-        </div>
+    <div id="student-pagination">
+        <button type="button" id="student-previous" disabled>Previous</button>
+        <span id="student-page">Page 1</span>
+        <button type="button" id="student-next" disabled>Next</button>
     </div>
 
-    <div class="mt-6 flex items-center justify-center gap-4">
-        <button type="button" id="student-previous" disabled class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">Previous</button>
-        <span id="student-page" class="text-sm text-gray-600">Page 1</span>
-        <button type="button" id="student-next" disabled class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">Next</button>
-    </div>
+    <script>
+        let currentStudentPage = 1;
+        let lastStudentPage = 1;
+        let studentController = null;
+        let studentSearchTimeout;
 
-    <script src="{{ asset('js/tasks.js') }}" defer></script>
+        function escapeHtml(value) {
+            return String(value)
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#039;');
+        }
+
+        async function loadStudents(page = 1) {
+            const search = document.querySelector('#student-search').value.trim();
+            const params = new URLSearchParams({
+                search,
+                page: String(page),
+            });
+
+            if (studentController) {
+                studentController.abort();
+            }
+
+            studentController = new AbortController();
+
+            try {
+                const response = await fetch(`{{ route('students.data') }}?${params.toString()}`, {
+                    signal: studentController.signal,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server returned ${response.status}`);
+                }
+
+                const data = await response.json();
+                document.querySelector('#student-table-body').innerHTML = renderStudents(data);
+                currentStudentPage = data.current_page;
+                lastStudentPage = data.last_page;
+                updateStudentPagination(currentStudentPage, lastStudentPage);
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    return;
+                }
+
+                document.querySelector('#student-table-body').innerHTML =
+                    '<tr><td colspan="5">Unable to load students. Please try again.</td></tr>';
+                console.error('Student loading failed:', error);
+            }
+        }
+
+        function renderStudents(data) {
+            if (data.students.length === 0) {
+                return '<tr><td colspan="5">No students found.</td></tr>';
+            }
+
+            return data.students.map(student => {
+                const studentId = encodeURIComponent(student.id);
+                return `
+                    <tr>
+                        <td>${escapeHtml(student.id)}</td>
+                        <td>${escapeHtml(student.name)}</td>
+                        <td>${escapeHtml(student.email)}</td>
+                        <td>${escapeHtml(student.phone)}</td>
+                        <td>
+                            <a href="/students/${studentId}">View</a>
+                            <a href="/students/${studentId}/edit">Edit</a>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateStudentPagination(currentPage, lastPage) {
+            document.querySelector('#student-previous').disabled = currentPage === 1;
+            document.querySelector('#student-next').disabled = currentPage === lastPage;
+            document.querySelector('#student-page').textContent = `Page ${currentPage}`;
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            loadStudents(1);
+        });
+
+        document.querySelector('#student-next').addEventListener('click', function () {
+            if (currentStudentPage < lastStudentPage) {
+                loadStudents(currentStudentPage + 1);
+            }
+        });
+
+        document.querySelector('#student-previous').addEventListener('click', function () {
+            if (currentStudentPage > 1) {
+                loadStudents(currentStudentPage - 1);
+            }
+        });
+
+        document.querySelector('#student-search').addEventListener('input', function () {
+            clearTimeout(studentSearchTimeout);
+            studentSearchTimeout = setTimeout(() => {
+                loadStudents(1);
+            }, 300);
+        });
+    </script>
 </x-layouts.app>

@@ -3,9 +3,7 @@
 @section('title', 'Create Course')
 
 @section('content')
-    @include('partials.errors')
-
-    <div class="mx-auto w-full max-w-2xl rounded-lg border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+    <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
         <h1 class="mb-6 text-2xl font-bold text-gray-900">Create Course</h1>
 
         <form action="{{ route('courses.store') }}" method="POST">
@@ -13,9 +11,9 @@
 
             @include('course._form')
 
-            <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <button type="submit" class="cursor-pointer rounded-md bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700">Create Course</button>
-                <a href="{{ route('courses.index') }}" class="rounded-md border border-gray-300 px-4 py-2.5 text-center text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</a>
+            <div class="mt-6 flex items-center gap-3">
+                <button type="submit" class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">Create Course</button>
+                <a href="{{ route('courses.index') }}" class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</a>
             </div>
         </form>
     </div>
